@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "asr-keyword-boosting"
+version = "0.1.0"
+description = "GLCLAP retriever for keyword biasing in ASR (Whisper)"
+requires-python = ">=3.11"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Michal Szczesny" }]
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers -ra"
+markers = [
+    "slow: tests that take more than 10 seconds wall clock",
+    "gpu: tests requiring a CUDA GPU",
+    "integration: tests exercising the full pipeline / multiple components",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = [
+    "notebooks/",
+    ".venv/",
+    "outputs/",
+    "checkpoints/",
+    "eval_results/",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "RUF"]
+ignore = [
+    "E501",  # line length handled by formatter
+    "B008",  # function call in default arg (common with torch.tensor defaults)
+    "E741",  # ambiguous variable names (l for label is fine in tight scopes)
+    "RUF001",  # ambiguous unicode in strings - intentional (we strip/match unicode punctuation in transcripts)
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ruff.lint.isort]
+known-first-party = ["src"]

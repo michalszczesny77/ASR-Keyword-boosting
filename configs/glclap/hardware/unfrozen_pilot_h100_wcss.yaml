@@ -1,0 +1,83 @@
+project:
+  name: glclap-base-english-mvp
+  stage: unfrozen_pilot_h100
+  language: english
+  notes: >
+    Unfrozen encoder finetuning on H100.
+    Encoders trainable with lower LR. Batch size reduced vs frozen due to higher VRAM.
+
+paths:
+  data_root: ${DATA_ROOT}/librispeech
+  output_root: ${OUTPUT_ROOT}/unfrozen_pilot_h100
+  checkpoints_dir: ${CHECKPOINT_DIR}/unfrozen_pilot_h100
+  logs_dir: ${OUTPUT_ROOT}/unfrozen_pilot_h100/logs
+
+data:
+  dataset: librispeech
+  train_splits:
+    - train-clean-100
+    - train-clean-360
+  validation_fraction: 0.05
+  test_split: test-clean
+  sample_rate: 16000
+  max_audio_seconds: 30
+  bucket_by_audio_length: true
+  bucket_size_multiplier: 50
+  transcript_unit: word
+
+subtext:
+  min_words: 1
+  max_words: 5
+  contiguous: true
+
+model:
+  audio_encoder_name: ${MODEL_ROOT}/data2vec-audio-large
+  text_encoder_name: ${MODEL_ROOT}/mbert-uncased
+  local_files_only: true
+  freeze_audio_encoder: false
+  freeze_text_encoder: false
+  projection_dim: 512
+  learnable_temperature: true
+  temperature_init: 0.07
+  temperature_max: 100.0
+  temperature_min: 0.01
+
+training:
+  precision: bf16
+  batch_size: 80
+  effective_batch_size: 160
+  gradient_accumulation_steps: 2
+  epochs: 30
+  learning_rate: 5.0e-4
+  encoder_lr: 1.0e-5
+  weight_decay: 0.01
+  warmup_steps: 1000
+  scheduler: cosine
+  gradient_clip_norm: 1.0
+  num_workers: 4
+  pin_memory: true
+  seed: 13
+  early_stopping:
+    enabled: true
+    patience_epochs: 7
+
+checkpointing:
+  save_every_epoch: false
+  save_best: true
+  save_last: true
+  resume_from_last: true
+
+logging:
+  backend: wandb
+  fallback_backend: tensorboard
+  log_train_losses: true
+  log_validation_loss: true
+  log_learning_rate: true
+  log_gradient_norm: true
+  log_formal_retrieval_metrics: false
+
+inference:
+  threshold: 0.5
+  return_best_frame_index: true
+  return_per_frame_similarity: true
+  return_latency: true

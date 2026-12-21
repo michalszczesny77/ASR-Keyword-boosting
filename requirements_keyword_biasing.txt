@@ -1,0 +1,20 @@
+# Additional dependencies for the keyword_biasing module.
+# Install into a separate environment to keep these heavier inference
+# dependencies isolated from the main GLCLAP environment.
+
+spacy==3.7.5
+wordfreq==3.1.1
+jiwer==3.0.4
+faster-whisper==1.0.3
+nltk==3.9.1
+datasets==2.21.0
+
+# spaCy English model is installed separately:
+#   python -m spacy download en_core_web_md
+#
+# We use the medium (md) model, not transformer (trf), because:
+#   - trf transitively pulls torch + spacy-curated-transformers via a nested
+#     `pip install` that `spacy download` runs WITHOUT --target, which fails
+#     inside some container environments (read-only /opt/conda).
+#   - md provides POS tagging + NER for legacy lemmatization/metric code paths.
+#   - md is ~40 MB and has no transformer/torch dependency.

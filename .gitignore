@@ -1,0 +1,38 @@
+# virtual environments
+venv/
+.venv/
+
+# Python cache / build artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# training outputs and experiment artifacts
+/outputs/
+/data/
+/checkpoints/
+/eval_results/
+*.pt
+*.jsonl
+
+# local environment files
+.env
+.env.*
+
+# notebook temporary outputs
+notebooks/*.png
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# shared-filesystem temporary artifacts
+.nfs*
+
+# IDE configs
+.vscode/
+.idea/

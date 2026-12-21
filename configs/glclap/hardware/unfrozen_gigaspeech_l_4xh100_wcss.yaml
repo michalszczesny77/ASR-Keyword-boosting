@@ -1,0 +1,104 @@
+project:
+  name: glclap-base-english-mvp
+  stage: unfrozen_gigaspeech_l_4xh100
+  language: english
+  notes: >
+    DDP 4xH100 single node unfrozen finetuning on GigaSpeech subset L (~2500h).
+    Dataset is staged to node-local scratch ($TMPDIR) inside the job.
+    The SLURM script downloads L to $TMPDIR via save_to_disk, then patches
+    data.root + data.index_cache_path to absolute $TMPDIR paths before
+    launching torchrun. Checkpoints persist in ${CHECKPOINT_DIR}.
+    Mirrors unfrozen_ddp_h100_wcss.yaml hyperparameters; only dataset, paths,
+    and epoch budget change.
+
+paths:
+  data_root: ${DATA_ROOT}/gigaspeech_l
+  output_root: ${OUTPUT_ROOT}/unfrozen_gigaspeech_l_v1
+  checkpoints_dir: ${CHECKPOINT_DIR}/unfrozen_gigaspeech_l_v1/checkpoints
+  logs_dir: ${OUTPUT_ROOT}/unfrozen_gigaspeech_l_v1/logs
+
+data:
+  dataset: gigaspeech
+  subset: l
+  # data.root is the save_to_disk layout root holding train/ validation/ test/ split dirs.
+  # The SLURM script overrides this to $TMPDIR (node-local scratch) at runtime.
+  # This default is a fallback for local or shared-storage runs.
+  root: ${DATA_ROOT}/gigaspeech_l
+  train_split: train
+  validation_split: validation
+  test_split: test
+  # Index cache lives in persistent output storage (small JSON, persists across
+  # re-runs so the index scan is skipped on resume). The SLURM script patches {split}.
+  index_cache_path: ${OUTPUT_ROOT}/gigaspeech_l_index_cache/index_cache_{split}.json
+  sample_rate: 16000
+  min_audio_seconds: 1.0
+  max_audio_seconds: 30
+  bucket_by_audio_length: true
+  bucket_size_multiplier: 50
+  transcript_unit: word
+
+subtext:
+  min_words: 1
+  max_words: 5
+  contiguous: true
+
+model:
+  audio_encoder_name: ${MODEL_ROOT}/data2vec-audio-large
+  text_encoder_name: ${MODEL_ROOT}/mbert-uncased
+  local_files_only: true
+  freeze_audio_encoder: false
+  freeze_text_encoder: false
+  projection_dim: 512
+  learnable_temperature: true
+  temperature_init: 0.07
+  temperature_max: 100.0
+  temperature_min: 0.01
+
+training:
+  precision: bf16
+  batch_size: 64
+  effective_batch_size: 256
+  gradient_accumulation_steps: 1
+  ddp_gather_with_grad: true
+  # Gradient checkpointing (use_reentrant=False) is enabled automatically for both
+  # encoders whenever they are unfrozen (see src/glclap/models/encoders.py); no flag
+  # needed here. batch_size=64/GPU fits H100 80GB with it on.
+  # H100 sanity: 4xH100 batch=64/GPU -> peak VRAM 45GB, steady-state ~442 audio-sec/sec.
+  # L ~2500h -> ~5.7h/epoch -> 6 epochs ~34h train. 2500h is ~5.4x LibriSpeech-460h
+  # (unfrozen_ddp_v1 used 30 epochs), so 6 epochs here gives comparable total exposure
+  # (6x2500 ~= 30x460). early_stopping patience=3 ends it sooner if val plateaus.
+  epochs: 6
+  learning_rate: 5.0e-4
+  encoder_lr: 1.0e-5
+  weight_decay: 0.01
+  warmup_steps: 1000
+  scheduler: cosine
+  gradient_clip_norm: 1.0
+  num_workers: 4
+  pin_memory: true
+  seed: 13
+  early_stopping:
+    enabled: true
+    patience_epochs: 3
+
+checkpointing:
+  save_every_epoch: false
+  save_best: true
+  save_last: true
+  resume_from_last: true
+  save_optimizer_state: true
+
+logging:
+  backend: wandb
+  fallback_backend: tensorboard
+  log_train_losses: true
+  log_validation_loss: true
+  log_learning_rate: true
+  log_gradient_norm: true
+  log_formal_retrieval_metrics: false
+
+inference:
+  threshold: 0.5
+  return_best_frame_index: true
+  return_per_frame_similarity: true
+  return_latency: true

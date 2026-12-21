@@ -1,0 +1,75 @@
+# Baseline keyword biasing config (Pivot v1 paper, Earnings-22).
+# See docs/experiments/baseline_results.md and docs/experiments/glclap_retriever_phase2b.md.
+
+random_seed: 42
+
+# K random keywords per sample for the `random` prompt variant.
+# K=10 for the rare-KL re-run (deliberate change from 20): the rebuilt KL is
+# ~801 rare words, median oracle ~1 kw/seg; K=10 keeps the over-prompting
+# control comparable in scale without flooding the prompt.
+random_K: 10
+
+asr:
+  whisper:
+    model_size: large-v3
+    device: cuda
+    compute_type: float16
+    beam_size: 5
+    temperature: 0.0
+    language: en
+    # Whisper paper default. Safe for short utterances (chunked Earnings-22 ~7-20s).
+    condition_on_previous_text: false
+    # Long-form chunking: re-issue initial_prompt for every chunk_length_s
+    # window so keyword bias applies across the full hour (Earnings-22 `full`
+    # config = 1h files; faster-whisper natively only conditions the first
+    # 30s window per call). Audio shorter than 2 * chunk_length_s uses the
+    # single-call path unchanged, so this is a no-op for the `chunked` config
+    # (~7-20s segments). Only activates when dataset.max_audio_seconds is
+    # lifted (e.g. overridden per-run for Earnings-22 `full`).
+    enable_long_form_chunking: true
+    chunk_length_s: 30.0
+    chunk_overlap_s: 1.0
+
+prompt:
+  # Whisper initial_prompt token cap. Hard limit is 224 BPE; we leave headroom
+  # for the special tokens prepended by faster-whisper.
+  whisper_max_tokens: 150
+  separator: " "
+
+dataset:
+  name: earnings22
+  hf_path: revdotcom/earnings22
+  split: test  # ASR eval uses `test`; KL extraction uses `train` (override via CLI)
+  sample_rate: 16000
+  min_audio_seconds: 0.5
+  max_audio_seconds: 30
+  strip_tags:
+    - "<NOISE>"
+    - "<LAUGH>"
+    - "<COUGH>"
+    - "<MUSIC>"
+    - "<OTHER>"
+    - "<SIL>"
+    - "<UNK>"
+
+paths:
+  project_root: ${PROJECT_ROOT}
+  earnings22_dir: ${DATA_ROOT}/earnings22
+  output_dir: ${OUTPUT_ROOT}/baseline_keyword_biasing
+  keywords_json: ${OUTPUT_ROOT}/baseline_keyword_biasing/keywords_earnings22.json
+
+glclap:
+  # GigaSpeech-L-retrained retriever (Phase 2b'). Retrieval scores keywords by max-over-frames
+  # cosine (LOCAL head - the keyword-spotting objective; the global pooled head is too coarse).
+  # mode=threshold @ 0.7 chosen by the mini_experiment sweep (argmax F1=0.204, precision 0.387 -
+  # highest; oracle ~1.6 kw/seg + random over-prompting HURTS, so high precision matters most).
+  # full KL (keyword_subset_size 0).
+  checkpoint_path: ${CHECKPOINT_DIR}/unfrozen_gigaspeech_l_v1/checkpoints/best.pt
+  mode: threshold
+  top_k: 5
+  threshold: 0.7
+  keyword_subset_size: 0
+  sample_rate: 16000
+  text_max_length: 32
+  embedding_batch_size: 256
+  embedding_cache_path: ${OUTPUT_ROOT}/baseline_keyword_biasing/keyword_embeddings_gigaspeech_l_rare.pt

@@ -1,0 +1,21 @@
+# Pinned dependencies. Update via: pip install <pkg>==<new_version> && pip freeze > requirements.lock.txt
+
+# Core ML stack
+torch==2.11.0
+torchaudio==2.11.0
+transformers==5.5.4
+
+# Audio
+soundfile==0.13.1
+
+# Configuration
+PyYAML==6.0.3
+
+# Visualization
+matplotlib==3.10.9
+numpy==2.4.4
+tensorboard==2.20.0
+wandb==0.26.0
+
+# Testing
+pytest==9.0.3

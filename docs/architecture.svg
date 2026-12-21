@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="360" viewBox="0 0 1240 360" role="img" aria-label="GLCLAP keyword retrieval and Whisper biasing pipeline">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a5568"/>
+    </marker>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; fill: #1a202c; }
+      .box-title { font: 600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; fill: #1a202c; }
+      .box-sub { font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; fill: #4a5568; }
+      .audio { fill: #e6f0ff; stroke: #2b6cb0; stroke-width: 1.5; }
+      .text { fill: #e8f7f1; stroke: #2f855a; stroke-width: 1.5; }
+      .space { fill: #fff4df; stroke: #b7791f; stroke-width: 1.5; }
+      .asr { fill: #f1e8ff; stroke: #6b46c1; stroke-width: 1.5; }
+      .out { fill: #e6fffa; stroke: #2c7a7b; stroke-width: 1.5; }
+      .edge { fill: none; stroke: #4a5568; stroke-width: 1.8; marker-end: url(#arrow); }
+      .label { font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; fill: #4a5568; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1240" height="360" rx="12"/>
+  <text class="title" x="28" y="36">GLCLAP keyword retrieval -> Whisper keyword biasing pipeline</text>
+
+  <!-- Row 1: two branches -->
+  <rect class="audio" x="28" y="72" width="170" height="66" rx="10"/>
+  <text class="box-title" x="113" y="101" text-anchor="middle">Audio Segment</text>
+  <text class="box-sub" x="113" y="120" text-anchor="middle">16 kHz waveform</text>
+
+  <rect class="audio" x="28" y="206" width="170" height="66" rx="10"/>
+  <text class="box-title" x="113" y="235" text-anchor="middle">Candidate Keywords</text>
+  <text class="box-sub" x="113" y="254" text-anchor="middle">domain keyword list</text>
+
+  <rect class="audio" x="248" y="72" width="170" height="66" rx="10"/>
+  <text class="box-title" x="333" y="101" text-anchor="middle">Data2Vec2-large</text>
+  <text class="box-sub" x="333" y="120" text-anchor="middle">audio encoder</text>
+
+  <rect class="text" x="248" y="206" width="170" height="66" rx="10"/>
+  <text class="box-title" x="333" y="235" text-anchor="middle">mBERT</text>
+  <text class="box-sub" x="333" y="254" text-anchor="middle">text encoder</text>
+
+  <line class="edge" x1="198" y1="105" x2="242" y2="105"/>
+  <line class="edge" x1="198" y1="239" x2="242" y2="239"/>
+
+  <!-- 512-d contrastive space -->
+  <rect class="space" x="468" y="126" width="210" height="94" rx="10"/>
+  <text class="box-title" x="573" y="158" text-anchor="middle">512-d Contrastive Space</text>
+  <text class="box-title" x="573" y="180" text-anchor="middle">(GLCLAP)</text>
+  <text class="box-sub" x="573" y="201" text-anchor="middle">global + local InfoNCE</text>
+
+  <line class="edge" x1="418" y1="105" x2="462" y2="145"/>
+  <line class="edge" x1="418" y1="239" x2="462" y2="201"/>
+
+  <!-- Top-K keywords -->
+  <rect class="space" x="728" y="140" width="140" height="66" rx="10"/>
+  <text class="box-title" x="798" y="169" text-anchor="middle">Top-K Keywords</text>
+  <text class="box-sub" x="798" y="188" text-anchor="middle">local head score</text>
+  <line class="edge" x1="678" y1="173" x2="722" y2="173"/>
+
+  <!-- Whisper + output -->
+  <rect class="asr" x="918" y="126" width="164" height="94" rx="10"/>
+  <text class="box-title" x="1000" y="157" text-anchor="middle">Whisper-large-v3</text>
+  <text class="box-sub" x="1000" y="178" text-anchor="middle">initial_prompt</text>
+  <text class="box-sub" x="1000" y="197" text-anchor="middle">(BPE token budget)</text>
+  <line class="edge" x1="868" y1="173" x2="912" y2="173"/>
+
+  <rect class="out" x="1116" y="140" width="100" height="66" rx="10"/>
+  <text class="box-title" x="1166" y="169" text-anchor="middle">Biased</text>
+  <text class="box-title" x="1166" y="188" text-anchor="middle">Transcript</text>
+  <line class="edge" x1="1082" y1="173" x2="1110" y2="173"/>
+
+  <!-- Caption -->
+  <text class="label" x="28" y="332">Audio and keyword text are projected into a shared contrastive space; retrieved keywords are packed into Whisper's soft prompt.</text>
+</svg>
